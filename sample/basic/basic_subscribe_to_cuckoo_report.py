@@ -38,13 +38,13 @@ with DxlClient(config) as client:
             print("Cuckoo report received: ")
 
             event_dict = json.loads(event.payload.decode(encoding="UTF-8"))
-            print json.dumps(event_dict, sort_keys=True, indent=4, separators=(',', ': ')) + "\n"
+            print(json.dumps(event_dict, sort_keys=True, indent=4, separators=(',', ': ')) + "\n")
 
     # Register the callback with the client
     client.add_event_callback(EVENT_TOPIC, CuckooReportEventCallback())
 
     # Wait until all events have been received
-    print "Waiting for Cuckoo reports to be received..."
+    print("Waiting for Cuckoo reports to be received...")
     while True:
         # Loop forever
         time.sleep(60)

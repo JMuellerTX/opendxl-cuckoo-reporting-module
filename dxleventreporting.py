@@ -42,7 +42,6 @@ from functools import reduce
 import json
 import logging
 import re
-import sys
 import zlib
 
 from cuckoo.common.abstracts import Report
@@ -130,7 +129,7 @@ class CuckooDXLClient(object):
         self.enabled = config("reporting:dxleventreporting:enabled")
         dxl_client_config_file = config("reporting:dxleventreporting:dxl_client_config_file")
 
-        if dxl_client_config_file is None:
+        if not dxl_client_config_file:
             raise CuckooOperationalError("Missing dxl_client_config_file setting under the "
                                          "[dxleventreporting] section in the report.conf file.")
 
@@ -211,7 +210,7 @@ class DXLEventReporting(Report):
                 zipped_event.payload = compressed_report_data
 
                 # Publish the full zipped reported if the payload size is smaller than the maximum configured size.
-                if sys.getsizeof(zipped_event.payload) <= self.options.get("compressed_event_max_size", 512000):
+                if len(zipped_event.payload) <= self.options.get("compressed_event_max_size", 512000):
                     log.info("Publishing full zipped report to DXL on topic %s", CUCKOO_ZIP_EVENT_TOPIC)
                     cuckoo_dxl_client.client.send_event(zipped_event)
                 else:
@@ -230,7 +229,7 @@ class DXLEventReporting(Report):
                 # Loop over list of items to include
                 for report_include_item in items_to_include_in_report.split(","):
                     if not report_include_item:
-                        log.warn("items_to_include_in_report includes an emtpy item.")
+                        log.warning("items_to_include_in_report includes an empty item.")
                         continue
 
                     # Separate report_include_item in to sub items
@@ -239,7 +238,7 @@ class DXLEventReporting(Report):
                     sub_section_value = reduce(sub_level_getter, sub_sections_list, results)
 
                     if sub_section_value is NOT_FOUND_OBJ:
-                        log.warn(report_include_item + " is not found in the Cuckoo report.")
+                        log.warning(report_include_item + " is not found in the Cuckoo report.")
                         continue
 
                     # Create all of the sub item levels in the results reports dictionary

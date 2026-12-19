@@ -37,20 +37,26 @@ with DxlClient(config) as client:
     # Create and add event listener
     class CuckooCompressedReportEventCallback(EventCallback):
         def on_event(self, event):
-            # decompress zipped Cuckoo report
-            decompressed_event_payload = zlib.decompress(event.payload, 31)
+            # decompress zipped Cuckoo report with a bounded output size
+            max_decompressed_size = 50 * 1024 * 1024
+            decomp = zlib.decompressobj(31)
+            decompressed_event_payload = decomp.decompress(
+                event.payload, max_decompressed_size)
+            if decomp.unconsumed_tail:
+                raise ValueError("Decompressed Cuckoo report exceeds maximum allowed size")
+            decompressed_event_payload += decomp.flush()
 
             # Print the payload for the received event
             print("Cuckoo compressed report received: ")
 
             decompressed_event_dict = json.loads(decompressed_event_payload.decode(encoding="UTF-8"))
-            print json.dumps(decompressed_event_dict, sort_keys=True, indent=4, separators=(',', ': ')) + "\n"
+            print(json.dumps(decompressed_event_dict, sort_keys=True, indent=4, separators=(',', ': ')) + "\n")
 
     # Register the callback with the client
     client.add_event_callback(EVENT_TOPIC, CuckooCompressedReportEventCallback())
 
     # Wait until all events have been received
-    print "Waiting for Cuckoo compressed reports to be received..."
+    print("Waiting for Cuckoo compressed reports to be received...")
     while True:
         # Loop forever
         time.sleep(60)
